@@ -1,0 +1,72 @@
+---
+- name: Configure Web Servers
+  hosts: webservers
+  become: true
+  
+  vars:
+    nginx_port: 80
+    web_content_dir: /usr/share/nginx/html
+  
+  tasks:
+    - name: Ensure NGINX is installed
+      ansible.builtin.dnf:
+        name: nginx
+        state: present
+      tags:
+        - nginx
+        - packages
+
+    - name: Create custom index page with server information
+      ansible.builtin.copy:
+        content: |
+          <!DOCTYPE html>
+          <html>
+          <head>
+              <title>{{ ansible_hostname }}</title>
+          </head>
+          <body>
+              <h1>Servidor Web: {{ ansible_hostname }}</h1>
+              <p>IP: {{ ansible_default_ipv4.address }}</p>
+          </body>
+          </html>
+        dest: "{{ web_content_dir }}/index.html"
+        owner: nginx
+        group: nginx
+        mode: '0644'
+      tags:
+        - nginx
+        - config
+
+    - name: Ensure NGINX service is started and enabled
+      ansible.builtin.service:
+        name: nginx
+        state: started
+        enabled: true
+      tags:
+        - nginx
+        - service
+
+    - name: Ensure firewalld is running
+      ansible.builtin.service:
+        name: firewalld
+        state: started
+        enabled: true
+      tags:
+        - firewall
+
+    - name: Allow HTTP traffic in firewalld
+      ansible.posix.firewalld:
+        service: http
+        state: enabled
+        permanent: true
+        immediate: true
+        offline: true
+      notify: Reload firewalld
+      tags:
+        - firewall
+
+  handlers:
+    - name: Reload firewalld
+      ansible.builtin.service:
+        name: firewalld
+        state: reloaded

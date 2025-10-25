@@ -1,0 +1,97 @@
+---
+- name: Configure Load Balancer
+  hosts: loadbalancer
+  become: true
+  
+  vars:
+    webserver_ips: "{{ groups['webservers'] }}"
+    nginx_config_path: /etc/nginx/nginx.conf
+    nginx_log_dir: /var/log/nginx
+  
+  tasks:
+    - name: Ensure NGINX is installed
+      ansible.builtin.dnf:
+        name: nginx
+        state: present
+      tags:
+        - nginx
+        - packages
+
+    - name: Ensure NGINX log directory exists
+      ansible.builtin.file:
+        path: "{{ nginx_log_dir }}"
+        state: directory
+        owner: nginx
+        group: nginx
+        mode: '0755'
+      tags:
+        - nginx
+        - config
+
+    - name: Ensure SELinux python library is installed
+      ansible.builtin.dnf:
+        name: python3-libsemanage
+        state: present
+      tags:
+        - selinux
+        - packages
+
+    - name: Enable SELinux boolean for network connections
+      ansible.posix.seboolean:
+        name: httpd_can_network_connect
+        state: true
+        persistent: true
+      tags:
+        - selinux
+
+    - name: Deploy NGINX load balancer configuration
+      ansible.builtin.template:
+        src: nginx.conf.j2
+        dest: "{{ nginx_config_path }}"
+        owner: root
+        group: root
+        mode: '0644'
+        backup: true
+        validate: nginx -t -c %s
+      notify: Restart NGINX
+      tags:
+        - nginx
+        - config
+
+    - name: Ensure NGINX service is started and enabled
+      ansible.builtin.service:
+        name: nginx
+        state: started
+        enabled: true
+      tags:
+        - nginx
+        - service
+
+    - name: Ensure firewalld is running
+      ansible.builtin.service:
+        name: firewalld
+        state: started
+        enabled: true
+      tags:
+        - firewall
+
+    - name: Allow HTTP traffic in firewalld
+      ansible.builtin.firewalld:
+        service: http
+        permanent: true
+        state: enabled
+        immediate: true
+      notify: Reload firewalld
+      tags:
+        - firewall
+
+  handlers:
+    - name: Restart NGINX
+      ansible.builtin.service:
+        name: nginx
+        state: restarted
+
+    - name: Reload firewalld
+      ansible.builtin.service:
+        name: firewalld
+        state: reloaded

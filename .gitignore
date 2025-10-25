@@ -1,0 +1,74 @@
+# Ansible Vault password files
+.vault_pass
+.vault_password
+vault_pass.txt
+vault_password.txt
+*.vault_pass
+
+# Secrets and credentials
+secrets.yml
+secrets.yaml
+**/vault.yml
+**/vault.yaml
+credentials.yml
+credentials.yaml
+
+# Local inventory files (si contienen IPs reales)
+inventory.ini.local
+hosts.local
+
+# Ansible retry files
+*.retry
+
+# Ansible logs
+*.log
+ansible.log
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+ENV/
+
+# IDE and Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Backup files
+*.bak
+*.backup
+*~
+
+# Temporary files
+tmp/
+temp/
+.tmp/
+
+# Collections downloaded locally
+collections/
+
+# Roles downloaded locally (si usas ansible-galaxy)
+roles/*
+!roles/.gitkeep
+
+# Local testing
+test_inventory.ini
+local_test/
+
+# SSH keys
+*.pem
+*.key
+id_rsa*
+*.ppk
+
+# Environment files
+.env
+.env.local
